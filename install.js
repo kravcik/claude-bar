@@ -21,9 +21,9 @@ if (args.includes('--help') || args.includes('-h')) {
 
 const configDir = path.resolve(opt('--config-dir') || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'));
 const settingsFile = path.join(configDir, 'settings.json');
-const accountFile = (opt('--config-dir') || process.env.CLAUDE_CONFIG_DIR)
-  ? path.join(configDir, '.claude.json')
-  : path.join(os.homedir(), '.claude.json');
+// Výchozí profil (~/.claude) má účet v ~/.claude.json, vlastní profily (CLAUDE_CONFIG_DIR) uvnitř své složky.
+const isDefaultDir = path.resolve(configDir).toLowerCase() === path.join(os.homedir(), '.claude').toLowerCase();
+const accountFile = isDefaultDir ? path.join(os.homedir(), '.claude.json') : path.join(configDir, '.claude.json');
 const barConfigFile = path.join(__dirname, 'statusline.config.json');
 const exampleFile = path.join(__dirname, 'statusline.config.example.json');
 
