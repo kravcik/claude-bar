@@ -1,0 +1,99 @@
+# claude-bar
+
+Vlastní stavová lišta pro [Claude Code](https://code.claude.com/docs/en/statusline) — na jednom řádku ukazuje model, zaplnění kontextu, scratchpad, git stav, odpočet prompt cache, běžící agenty AGY, limity předplatného a přihlášený účet.
+
+![Ukázka claude-bar ve Windows Terminalu](docs/statusline.svg)
+
+## Co lišta ukazuje
+
+![Přehled bloků stavové lišty](docs/blocks.svg)
+
+| # | Blok | Význam a barvy |
+| :-: | :--- | :--- |
+| **1** | `Opus 5.5` | Aktivní model (`model.display_name`, případně `model.id`) — **azurově** tučně. |
+| **2** | `ctx 34%` | Zaplnění kontextového okna (`context_window.used_percentage`). **Šedá** `< 50 %`, **žlutá** `≥ 50 %`, **červená** `≥ 80 %` (čas na `/compact` nebo novou session). |
+| **3** | `📁 tmp` | Klikací odkaz (OSC 8, ve Windows Terminalu `Ctrl+klik`) na scratchpad složku aktuální session (`%TEMP%\claude\<hash>\<session_id>\scratchpad`), kam si Claude odkládá dočasné soubory. Zobrazí se jen tehdy, když složka existuje. |
+| **4** | `⎇ větev ±2 ↑1 ↓3` | Aktuální git větev (fialově; u detached HEAD krátký hash). `±N` necommitnuté soubory (**žlutě**), `↑N` nepushnuté commity (**azurově**), `↓N` commity na remote ke stažení (**červeně** — porovnává s posledním `git fetch`, lišta sama nefetchuje). Vše z jednoho volání `git status --porcelain=v2 --branch`. |
+| **5** | `🔥 cache 40m /1h`<br>`❄ cache vychladla` | Zbývající čas do vychladnutí prompt cache a její TTL (`5m` / `1h`). **Zelená** OK, **žlutá** pod `20 %` TTL, **červená** (`❄ cache vychladla`) = cache vypršela a další zpráva nebude za levnější cache tokeny (před prvním dotazem `◌ cache –`). Čte `prompt_cache` (`warm`, `ttl`, `expires_at`), jako fallback dopočítává z transcriptu. |
+| **6** | `👁 AGY ×1 pod dozorem`<br>`AGY ×1 jinde` | Běžící agenti AGY (Google Antigravity CLI, `agy.exe`). **Žlutě** „pod dozorem“ = spustila je právě tato session Claude (dohledává se strom procesů k PID session ze `<config>/sessions/<pid>.json`); **šedě** „jinde“ = spustil je někdo jiný. Jen Windows, jen v projektech z `agyProjects`; seznam procesů se cachuje na `10 s`. |
+| **7** | `5h ██░░░░░░ 24% ↻ 2h12 · 7d 41%` | Zarovnáno doprava podle `COLUMNS`. Využití 5h limitu jako progress bar (**zelená** `< 70 %`, **žlutá** `≥ 70 %`, **červená** `≥ 90 %`), za `↻` čas do resetu, `7d` týdenní limit (`rate_limits`). Zobrazuje se jen u předplatného Pro / Max / Team. |
+| **8** | `PRÁCE` / `OSOBNÍ` | Přihlášený účet z `oauthAccount` v `<CLAUDE_CONFIG_DIR>/.claude.json`, resp. `~/.claude.json`. Podle e-mailu v configu, jinak podle typu organizace (`Team`/`Enterprise` = modře `PRÁCE`, ostatní fialově `OSOBNÍ`). |
+
+## Instalace
+
+**Požadavky:** Node.js 18+, `git`.
+
+```bash
+git clone <url-repozitáře> claude-bar
+cd claude-bar
+```
+
+### Nejrychlejší způsob (`install.js`)
+
+```bash
+node install.js
+```
+
+Instalační skript:
+- zapíše `statusLine` (s `refreshInterval: 15`) do `~/.claude/settings.json` (případně do `<CLAUDE_CONFIG_DIR>/settings.json`) a před úpravou vytvoří zálohu `settings.json.bak`,
+- přidá právě přihlášený účet do `statusline.config.json` (popisek `PRÁCE`/`OSOBNÍ` odhadne podle typu předplatného).
+
+> Do `settings.json` se zapíše absolutní cesta k `statusline.js` — složku po instalaci nepřesouvejte (nebo spusťte `node install.js` znovu).
+
+Volitelné přepínače:
+
+```bash
+node install.js --label PRÁCE --color blue
+node install.js --config-dir C:/cesta/k/jinemu-profilu
+```
+
+Používáte více účtů? Přihlaste se v Claude Code přes `/login` k dalšímu účtu a spusťte `node install.js` znovu (např. `node install.js --label OSOBNÍ --color magenta`) — účet se doplní do `statusline.config.json`. Lišta se zobrazí po restartu Claude Code.
+
+### Ruční instalace (alternativa)
+
+1. Zkopírujte `statusline.config.example.json` na `statusline.config.json` a upravte podle sebe.
+2. Do `~/.claude/settings.json` (nebo `<CLAUDE_CONFIG_DIR>/settings.json`) přidejte:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node C:/cesta/k/claude-bar/statusline.js",
+    "refreshInterval": 15
+  }
+}
+```
+
+`refreshInterval: 15` zajišťuje, že odpočet prompt cache a limitů běží každých 15 s i bez nových zpráv.
+
+## Konfigurace
+
+Osobní nastavení patří do `statusline.config.json` vedle `statusline.js` (soubor je v `.gitignore`).
+
+| Klíč | Význam |
+| :--- | :--- |
+| `accounts` | Mapování e-mailu na `{ "label", "color" }`. Dostupné barvy: `blue`, `magenta`, `cyan`, `green`, `yellow`, `red`, `gray`. |
+| `agyProjects` | Cesty k projektům (včetně jejich podsložek), kde se má detekovat AGY. Mimo ně se procesy vůbec nezjišťují. |
+| `rightMargin` | Rezerva vpravo v počtu sloupců (výchozí `4`). Zvyšte, pokud se pravá část lišty zalamuje na další řádek. |
+
+Ukázka ([`statusline.config.example.json`](statusline.config.example.json)):
+
+```json
+{
+  "accounts": {
+    "jan.novak@firma.cz": { "label": "PRÁCE", "color": "blue" },
+    "jan.novak@gmail.com": { "label": "OSOBNÍ", "color": "magenta" }
+  },
+  "agyProjects": [
+    "C:/xampp/htdocs/muj-projekt"
+  ],
+  "rightMargin": 4
+}
+```
+
+## Poznámky a omezení
+
+- Vestavěnou patičku Claude Code (např. *„auto mode on“*) lišta nepřepíše.
+- Detekce AGY funguje jen na Windows (volá PowerShell, trvá ~1 s, ale díky 10s cache v temp souboru se spouští maximálně jednou za 10 s a jen v projektech z `agyProjects`).
+- Klikací odkaz `📁 tmp` vyžaduje terminál s podporou OSC 8 (Windows Terminal ji podporuje přes `Ctrl+klik`).
+- Běžná doba běhu lišty je přibližně **0,15–0,35 s**.

@@ -1,0 +1,5 @@
+# lokální spouštěč pro samostatný profil Claude Code
+claude-tester.cmd
+
+# osobní nastavení (vzor: statusline.config.example.json)
+statusline.config.json

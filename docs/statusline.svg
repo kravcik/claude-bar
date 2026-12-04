@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="452" viewBox="0 0 1340 452" role="img" aria-label="Ukázka stavové lišty claude-bar ve Windows Terminalu v běžném a varovném stavu">
+  <defs>
+    <filter id="win-shadow" x="-3%" y="-10%" width="106%" height="126%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset in="blur" dx="0" dy="5" result="offset"/>
+      <feFlood flood-color="#000000" flood-opacity="0.48" result="flood"/>
+      <feComposite in="flood" in2="offset" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="clip-win-1">
+      <rect x="20" y="18" width="1300" height="194" rx="10" ry="10"/>
+    </clipPath>
+    <clipPath id="clip-win-2">
+      <rect x="20" y="238" width="1300" height="194" rx="10" ry="10"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .mono { font-family: 'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, 'Liberation Mono', monospace; font-size: 14px; }
+    .ui { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+    .b { font-weight: 700; }
+  </style>
+
+  <!-- ==================== WINDOW 1: OK STATE ==================== -->
+  <g filter="url(#win-shadow)">
+    <g clip-path="url(#clip-win-1)">
+      <!-- Title / tab bar -->
+      <rect x="20" y="18" width="1300" height="38" fill="#202020"/>
+      <!-- Active tab merging into terminal background -->
+      <path d="M 28,56 L 28,31 A 7,7 0 0 1 35,24 L 247,24 A 7,7 0 0 1 254,31 L 254,56 Z" fill="#0C0C0C"/>
+      <!-- Mini terminal icon in tab -->
+      <rect x="40" y="34" width="16" height="12" rx="2" fill="#1F1F1F" stroke="#5A5A5A" stroke-width="1"/>
+      <path d="M 43.5,38 L 46.5,40 L 43.5,42 M 48.5,42 L 52.5,42" fill="none" stroke="#CCCCCC" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="64" y="44" class="ui" font-size="12" fill="#E6E6E6">Claude Code</text>
+      <!-- Tab close -->
+      <path d="M 234,37 L 240,43 M 240,37 L 234,43" stroke="#8A8A8A" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- New tab + dropdown -->
+      <path d="M 268,40 L 278,40 M 273,35 L 273,45" stroke="#9A9A9A" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="290" y1="34" x2="290" y2="46" stroke="#3A3A3A" stroke-width="1"/>
+      <path d="M 299,38 L 303,42 L 307,38" fill="none" stroke="#9A9A9A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- State badge -->
+      <rect x="1086" y="27" width="90" height="20" rx="10" fill="#122B16" stroke="#1E6B28" stroke-width="1"/>
+      <text x="1131" y="40.5" class="ui" font-size="11" font-weight="600" fill="#6EE77A" text-anchor="middle">běžný stav</text>
+      <!-- Windows controls: minimize, maximize, close -->
+      <line x1="1210" y1="37" x2="1220" y2="37" stroke="#A0A0A0" stroke-width="1.1"/>
+      <rect x="1252" y="32" width="10" height="10" rx="1" fill="none" stroke="#A0A0A0" stroke-width="1.1"/>
+      <path d="M 1294,32 L 1304,42 M 1304,32 L 1294,42" stroke="#A0A0A0" stroke-width="1.2" stroke-linecap="round"/>
+
+      <!-- Terminal body -->
+      <rect x="20" y="56" width="1300" height="156" fill="#0C0C0C"/>
+
+      <!-- Minimal fake Claude Code session -->
+      <text x="40" y="82" class="mono" xml:space="preserve"><tspan fill="#61D6D6">●</tspan><tspan fill="#8A8A8A">  Přidány testy pro přihlášení (3/3 prošly).</tspan></text>
+      <text x="40" y="104" class="mono" fill="#5C5C5C" xml:space="preserve">   Upraveno: src/auth/login.test.ts</text>
+
+      <!-- Prompt box -->
+      <line x1="40" y1="122" x2="1300" y2="122" stroke="#242424" stroke-width="1"/>
+      <text x="40" y="146" class="mono b" fill="#CCCCCC" xml:space="preserve">&gt; </text>
+      <rect x="57" y="133" width="8" height="16" fill="#767676" opacity="0.55"/>
+      <line x1="40" y1="162" x2="1300" y2="162" stroke="#242424" stroke-width="1"/>
+
+      <!-- Status line: OK (exact spans from statusline-demo.json, 150 cols @ 8.4px/col) -->
+      <g class="mono">
+        <text x="40" y="188" fill="#61D6D6" class="b" xml:space="preserve">Opus 5.5</text>
+        <text x="107.2" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="132.4" y="188" fill="#767676" xml:space="preserve">ctx 34%</text>
+        <text x="191.2" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="216.4" y="188" fill="#767676" xml:space="preserve">📁<tspan x="233.2"> tmp</tspan></text>
+        <text x="266.8" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="292" y="188" fill="#B4009E" xml:space="preserve">⎇<tspan x="300.4"> feature/login</tspan></text>
+        <text x="418" y="188" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="426.4" y="188" fill="#F9F1A5" xml:space="preserve">±2</text>
+        <text x="443.2" y="188" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="451.6" y="188" fill="#61D6D6" xml:space="preserve">↑1</text>
+        <text x="468.4" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="493.6" y="188" fill="#16C60C" xml:space="preserve">🔥<tspan x="510.4"> cache 40m</tspan></text>
+        <text x="594.4" y="188" fill="#767676" xml:space="preserve"> /1h</text>
+        <text x="628" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="653.2" y="188" fill="#F9F1A5" class="b" xml:space="preserve">👁<tspan x="670">  AGY ×1 pod dozorem</tspan></text>
+        <text x="838" y="188" fill="#CCCCCC" xml:space="preserve">           </text>
+        <text x="930.4" y="188" fill="#767676" xml:space="preserve">5h </text>
+        <text x="955.6" y="188" xml:space="preserve"><tspan fill="#16C60C">██</tspan><tspan fill="#767676">░░░░░░</tspan></text>
+        <text x="1022.8" y="188" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="1031.2" y="188" fill="#16C60C" xml:space="preserve">24%</text>
+        <text x="1056.4" y="188" fill="#767676" xml:space="preserve">  ↻<tspan x="1081.6"> 2h12</tspan></text>
+        <text x="1123.6" y="188" fill="#767676" xml:space="preserve"> · </text>
+        <text x="1148.8" y="188" fill="#767676" xml:space="preserve">7d </text>
+        <text x="1174" y="188" fill="#16C60C" xml:space="preserve">41%</text>
+        <text x="1199.2" y="188" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="1224.4" y="188" fill="#3B78FF" class="b" xml:space="preserve">PRÁCE</text>
+      </g>
+    </g>
+    <rect x="20" y="18" width="1300" height="194" rx="10" ry="10" fill="none" stroke="#383838" stroke-width="1"/>
+  </g>
+
+  <!-- ==================== WINDOW 2: WARNING STATE ==================== -->
+  <g filter="url(#win-shadow)">
+    <g clip-path="url(#clip-win-2)">
+      <!-- Title / tab bar -->
+      <rect x="20" y="238" width="1300" height="38" fill="#202020"/>
+      <!-- Active tab -->
+      <path d="M 28,276 L 28,251 A 7,7 0 0 1 35,244 L 247,244 A 7,7 0 0 1 254,251 L 254,276 Z" fill="#0C0C0C"/>
+      <!-- Mini terminal icon in tab -->
+      <rect x="40" y="254" width="16" height="12" rx="2" fill="#1F1F1F" stroke="#5A5A5A" stroke-width="1"/>
+      <path d="M 43.5,258 L 46.5,260 L 43.5,262 M 48.5,262 L 52.5,262" fill="none" stroke="#CCCCCC" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="64" y="264" class="ui" font-size="12" fill="#E6E6E6">Claude Code</text>
+      <!-- Tab close -->
+      <path d="M 234,257 L 240,263 M 240,257 L 234,263" stroke="#8A8A8A" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- New tab + dropdown -->
+      <path d="M 268,260 L 278,260 M 273,255 L 273,265" stroke="#9A9A9A" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="290" y1="254" x2="290" y2="266" stroke="#3A3A3A" stroke-width="1"/>
+      <path d="M 299,258 L 303,262 L 307,258" fill="none" stroke="#9A9A9A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- State badge -->
+      <rect x="1086" y="247" width="90" height="20" rx="10" fill="#331519" stroke="#7A2630" stroke-width="1"/>
+      <text x="1131" y="260.5" class="ui" font-size="11" font-weight="600" fill="#F28B94" text-anchor="middle">varování</text>
+      <!-- Windows controls -->
+      <line x1="1210" y1="257" x2="1220" y2="257" stroke="#A0A0A0" stroke-width="1.1"/>
+      <rect x="1252" y="252" width="10" height="10" rx="1" fill="none" stroke="#A0A0A0" stroke-width="1.1"/>
+      <path d="M 1294,252 L 1304,262 M 1304,252 L 1294,262" stroke="#A0A0A0" stroke-width="1.2" stroke-linecap="round"/>
+
+      <!-- Terminal body -->
+      <rect x="20" y="276" width="1300" height="156" fill="#0C0C0C"/>
+
+      <!-- Minimal fake Claude Code session -->
+      <text x="40" y="302" class="mono" xml:space="preserve"><tspan fill="#61D6D6">●</tspan><tspan fill="#8A8A8A">  Refaktoring dokončen, zbývá ověřit migraci.</tspan></text>
+      <text x="40" y="324" class="mono" fill="#5C5C5C" xml:space="preserve">   Upraveno: src/auth/session.ts, src/db/migrations/012.sql</text>
+
+      <!-- Prompt box -->
+      <line x1="40" y1="342" x2="1300" y2="342" stroke="#242424" stroke-width="1"/>
+      <text x="40" y="366" class="mono b" fill="#CCCCCC" xml:space="preserve">&gt; </text>
+      <rect x="57" y="353" width="8" height="16" fill="#767676" opacity="0.55"/>
+      <line x1="40" y1="382" x2="1300" y2="382" stroke="#242424" stroke-width="1"/>
+
+      <!-- Status line: WARNING (exact spans from statusline-demo.json, 150 cols @ 8.4px/col) -->
+      <g class="mono">
+        <text x="40" y="408" fill="#61D6D6" class="b" xml:space="preserve">Opus 5.5</text>
+        <text x="107.2" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="132.4" y="408" fill="#E74856" class="b" xml:space="preserve">ctx 87%</text>
+        <text x="191.2" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="216.4" y="408" fill="#767676" xml:space="preserve">📁<tspan x="233.2"> tmp</tspan></text>
+        <text x="266.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="292" y="408" fill="#B4009E" xml:space="preserve">⎇<tspan x="300.4"> feature/login</tspan></text>
+        <text x="418" y="408" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="426.4" y="408" fill="#F9F1A5" xml:space="preserve">±2</text>
+        <text x="443.2" y="408" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="451.6" y="408" fill="#61D6D6" xml:space="preserve">↑1</text>
+        <text x="468.4" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="493.6" y="408" fill="#E74856" class="b" xml:space="preserve">❄<tspan x="502">  cache vychladla</tspan></text>
+        <text x="644.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="670" y="408" fill="#F9F1A5" class="b" xml:space="preserve">👁<tspan x="686.8">  AGY ×1 pod dozorem</tspan></text>
+        <text x="854.8" y="408" fill="#CCCCCC" xml:space="preserve">         </text>
+        <text x="930.4" y="408" fill="#767676" xml:space="preserve">5h </text>
+        <text x="955.6" y="408" fill="#E74856" class="b" xml:space="preserve">████████</text>
+        <text x="1022.8" y="408" fill="#CCCCCC" xml:space="preserve"> </text>
+        <text x="1031.2" y="408" fill="#E74856" class="b" xml:space="preserve">94%</text>
+        <text x="1056.4" y="408" fill="#767676" xml:space="preserve">  ↻<tspan x="1081.6"> 27m</tspan></text>
+        <text x="1115.2" y="408" fill="#767676" xml:space="preserve"> · </text>
+        <text x="1140.4" y="408" fill="#767676" xml:space="preserve">7d </text>
+        <text x="1165.6" y="408" fill="#F9F1A5" xml:space="preserve">73%</text>
+        <text x="1190.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="1216" y="408" fill="#B4009E" class="b" xml:space="preserve">OSOBNÍ</text>
+      </g>
+    </g>
+    <rect x="20" y="238" width="1300" height="194" rx="10" ry="10" fill="none" stroke="#383838" stroke-width="1"/>
+  </g>
+</svg>

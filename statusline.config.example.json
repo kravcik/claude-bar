@@ -1,0 +1,10 @@
+{
+  "accounts": {
+    "jan.novak@firma.cz": { "label": "PRÁCE", "color": "blue" },
+    "jan.novak@gmail.com": { "label": "OSOBNÍ", "color": "magenta" }
+  },
+  "agyProjects": [
+    "C:/xampp/htdocs/muj-projekt"
+  ],
+  "rightMargin": 4
+}

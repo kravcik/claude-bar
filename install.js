@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Instalace claude-bar:
+//   node install.js                      – zapíše statusLine do settings.json a přidá přihlášený účet do configu
+//   node install.js --label PRÁCE --color blue   – vlastní popisek/barva pro právě přihlášený účet
+//   node install.js --config-dir <cesta> – jiný profil Claude Code (výchozí: CLAUDE_CONFIG_DIR nebo ~/.claude)
+// Spusťte znovu po přihlášení k dalšímu účtu (/login) – přidá ho do seznamu.
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const COLORS = ['blue', 'magenta', 'cyan', 'green', 'yellow', 'red', 'gray'];
+
+const args = process.argv.slice(2);
+const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 6).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  process.exit(0);
+}
+
+const configDir = path.resolve(opt('--config-dir') || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'));
+const settingsFile = path.join(configDir, 'settings.json');
+const accountFile = (opt('--config-dir') || process.env.CLAUDE_CONFIG_DIR)
+  ? path.join(configDir, '.claude.json')
+  : path.join(os.homedir(), '.claude.json');
+const barConfigFile = path.join(__dirname, 'statusline.config.json');
+const exampleFile = path.join(__dirname, 'statusline.config.example.json');
+
+const readJson = (file, fallback) => {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, '')); }
+  catch (e) { if (e.code === 'ENOENT') return fallback; throw new Error(`Nelze načíst ${file}: ${e.message}`); }
+};
+const writeJson = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+
+// 1) settings.json → statusLine
+fs.mkdirSync(configDir, { recursive: true });
+const settings = readJson(settingsFile, {});
+const command = `node "${path.join(__dirname, 'statusline.js').replace(/\\/g, '/')}"`;
+const statusLine = { type: 'command', command, refreshInterval: 15 };
+if (JSON.stringify(settings.statusLine) === JSON.stringify(statusLine)) {
+  console.log(`✓ ${settingsFile}: statusLine už je nastavená`);
+} else {
+  if (fs.existsSync(settingsFile)) fs.copyFileSync(settingsFile, settingsFile + '.bak');
+  if (settings.statusLine) console.log(`! Původní statusLine nahrazena (záloha: ${settingsFile}.bak):\n  ${JSON.stringify(settings.statusLine)}`);
+  settings.statusLine = statusLine;
+  writeJson(settingsFile, settings);
+  console.log(`✓ ${settingsFile}: statusLine → ${command}`);
+}
+
+// 2) statusline.config.json → přihlášený účet
+const isNew = !fs.existsSync(barConfigFile);
+const cfg = readJson(barConfigFile, null) || { accounts: {}, agyProjects: [], rightMargin: 4 };
+cfg.accounts = cfg.accounts || {};
+if (isNew && fs.existsSync(exampleFile)) {
+  // z příkladu převezmeme jen strukturu, ne ukázkové e-maily/cesty
+  const ex = readJson(exampleFile, {});
+  cfg.rightMargin = ex.rightMargin ?? 4;
+}
+
+const acc = readJson(accountFile, {}).oauthAccount;
+if (!acc?.emailAddress) {
+  console.log(`! Nenalezen přihlášený účet v ${accountFile} – přihlaste se v Claude Code (/login) a spusťte instalaci znovu.`);
+} else {
+  const email = acc.emailAddress.toLowerCase();
+  const work = /team|enterprise/i.test(acc.organizationType || '');
+  const prev = cfg.accounts[email];
+  const label = opt('--label') || prev?.label || (work ? 'PRÁCE' : 'OSOBNÍ');
+  let color = opt('--color') || prev?.color || (work ? 'blue' : 'magenta');
+  if (!COLORS.includes(color)) { console.log(`! Neznámá barva "${color}", použita blue (možnosti: ${COLORS.join(', ')})`); color = 'blue'; }
+  cfg.accounts[email] = { label, color };
+  console.log(`✓ Účet ${email} → ${label} (${color})${acc.organizationName ? `, organizace ${acc.organizationName}` : ''}`);
+}
+writeJson(barConfigFile, cfg);
+console.log(`✓ ${barConfigFile}${isNew ? ' vytvořen' : ' aktualizován'}`);
+console.log('\nHotovo. Lišta se zobrazí po restartu Claude Code.');
+console.log('Další účet: přihlaste se přes /login a spusťte znovu, např.: node install.js --label OSOBNÍ --color magenta');

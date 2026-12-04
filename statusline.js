@@ -16,12 +16,19 @@ const C = {
 const paint = (color, s) => `${color}${s}${C.reset}`;
 const SEP = paint(C.gray, ' │ ');
 
-// Projekty, ve kterých se v liště ukazuje AGY (včetně podsložek). Jinde se procesy vůbec nezjišťují.
-const AGY_PROJECTS = [
-  'C:/xampp/htdocs/adminer',
-];
+// Osobní nastavení: statusline.config.json vedle skriptu (není v gitu, vzor: statusline.config.example.json).
+const CFG = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'statusline.config.json'), 'utf8').replace(/^﻿/, '')); }
+  catch { return {}; }
+})();
 
-const CONFIG_DIR =process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+// Projekty, ve kterých se v liště ukazuje AGY (včetně podsložek). Jinde se procesy vůbec nezjišťují.
+const AGY_PROJECTS = CFG.agyProjects || [];
+
+// Rezerva vpravo (Claude Code přidává vlastní okraj); když se pravá část zalamuje, zvyšte.
+const RIGHT_MARGIN = CFG.rightMargin ?? 4;
+
+const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const CACHE_FILE = path.join(os.tmpdir(), 'claude-statusline-procs.json');
 const PROC_TTL_MS = 10_000;
 
@@ -58,10 +65,9 @@ function segModel(d) {
 }
 
 // Zkratky účtů podle e-mailu; neznámý účet se rozliší podle typu předplatného (Team/Enterprise = práce).
-const ACCOUNTS = {
-  'kravcik@modulservis.cz': { label: 'PRÁCE', color: C.blue },
-  'kravcik.pavel@gmail.com': { label: 'OSOBNÍ', color: C.magenta },
-};
+// V configu: "accounts": { "email": { "label": "PRÁCE", "color": "blue" } }
+const ACCOUNTS = Object.fromEntries(Object.entries(CFG.accounts || {}).map(([email, a]) =>
+  [email.toLowerCase(), { label: a.label, color: C[a.color] || C.blue }]));
 
 function segAccount() {
   let acc;
@@ -261,9 +267,6 @@ process.stdin.on('end', () => {
   const gap = cols ? cols - RIGHT_MARGIN - visibleWidth(left) - visibleWidth(right) : -1;
   process.stdout.write(gap >= 3 ? left + ' '.repeat(gap) + right : left + SEP + right);
 });
-
-// Rezerva vpravo (Claude Code přidává vlastní okraj); když se pravá část zalamuje, zvyšte.
-const RIGHT_MARGIN = 4;
 
 function visibleWidth(s) {
   let w = 0;
