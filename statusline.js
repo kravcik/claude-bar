@@ -151,8 +151,9 @@ function segCache(d, tail) {
         break;
       } catch { /* neúplný řádek */ }
     }
-    if (expiresAt) warm = expiresAt > nowSec;
   }
+  // prompt_cache nemusí obsahovat `warm` – odvodit z expires_at (stejně jako u fallbacku).
+  if (warm === undefined && expiresAt) warm = expiresAt > nowSec;
   if (!expiresAt && warm === undefined) return paint(C.gray, '◌ cache –');
 
   const left = expiresAt ? expiresAt - nowSec : 0;
