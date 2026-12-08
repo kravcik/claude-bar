@@ -25,19 +25,31 @@ Vlastní stavová lišta pro [Claude Code](https://code.claude.com/docs/en/statu
 
 ### Jako plugin (doporučeno)
 
-V Claude Code zadejte do promptu:
+**1. Přidejte marketplace** (jednorázově) — v Claude Code do promptu:
 
 ```
-/plugin install kravcik-statusbar --marketplace kravcik/claude-bar
+/plugin marketplace add kravcik/claude-bar
 ```
 
-(potvrďte přidání marketplace a zvolte scope), z shellu totéž přes `claude plugin install kravcik-statusbar --marketplace kravcik/claude-bar`. V desktopové aplikaci: **+** vedle promptu → **Plugins** → **Add marketplace** `kravcik/claude-bar` → **Add plugin**.
+**2. Nainstalujte plugin** (a zvolte scope):
 
-Pak lištu zapněte (volitelně s `--label` / `--color`) a restartujte Claude Code:
+```
+/plugin install kravcik-statusbar@kravcik
+```
+
+Z shellu totéž přes `claude plugin marketplace add kravcik/claude-bar` a `claude plugin install kravcik-statusbar@kravcik`. V desktopové aplikaci: **+** vedle promptu → **Plugins** → **Add marketplace** `kravcik/claude-bar` → **Add plugin**.
+
+**3. Lištu zapněte a nastavte účet** (volitelně s `--label` / `--color`):
 
 ```
 /kravcik-statusbar:setup
 ```
+
+> Samotná instalace pluginu lištu **nezapne** — bez kroku 3 se nic nezobrazí. Setup zapíše `statusLine` do `settings.json` (původní nastavení zálohuje do `settings.json.bak`) a přidá přihlášený účet do `claude-bar.json`.
+
+**4. Restartujte Claude Code** — lišta se zobrazí až po restartu.
+
+Další účet: přihlaste se přes `/login` a spusťte znovu `/kravcik-statusbar:setup`, např. s `--label OSOBNÍ --color magenta`.
 
 Plugin při každém startu session (hook `SessionStart`) přesměruje `statusLine` na aktuální verzi pluginu, takže lišta funguje i po aktualizacích. Cizí `statusLine` nikdy sám nepřepíše — to dělá jen `/kravcik-statusbar:setup`.
 
