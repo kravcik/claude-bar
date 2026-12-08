@@ -3,6 +3,7 @@
 //   node install.js                      – zapíše statusLine do settings.json a přidá přihlášený účet do configu
 //   node install.js --label PRÁCE --color blue   – vlastní popisek/barva pro právě přihlášený účet
 //   node install.js --config-dir <cesta> – jiný profil Claude Code (výchozí: CLAUDE_CONFIG_DIR nebo ~/.claude)
+//   node install.js --sync               – jen opraví cestu ve statusLine, pokud už ukazuje na claude-bar (SessionStart hook pluginu)
 // Spusťte znovu po přihlášení k dalšímu účtu (/login) – přidá ho do seznamu.
 'use strict';
 
@@ -15,16 +16,19 @@ const COLORS = ['blue', 'magenta', 'cyan', 'green', 'yellow', 'red', 'gray'];
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 6).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 7).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(0);
 }
+const syncOnly = args.includes('--sync');
 
 const configDir = path.resolve(opt('--config-dir') || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'));
 const settingsFile = path.join(configDir, 'settings.json');
 // Výchozí profil (~/.claude) má účet v ~/.claude.json, vlastní profily (CLAUDE_CONFIG_DIR) uvnitř své složky.
 const isDefaultDir = path.resolve(configDir).toLowerCase() === path.join(os.homedir(), '.claude').toLowerCase();
 const accountFile = isDefaultDir ? path.join(os.homedir(), '.claude.json') : path.join(configDir, '.claude.json');
-const barConfigFile = path.join(__dirname, 'statusline.config.json');
+// Config leží v profilu Claude Code, ne vedle skriptu – složka pluginu se při aktualizaci mění.
+const barConfigFile = path.join(configDir, 'claude-bar.json');
+const legacyConfigFile = path.join(__dirname, 'statusline.config.json');
 const exampleFile = path.join(__dirname, 'statusline.config.example.json');
 
 const readJson = (file, fallback) => {
@@ -34,10 +38,25 @@ const readJson = (file, fallback) => {
 const writeJson = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 
 // 1) settings.json → statusLine
-fs.mkdirSync(configDir, { recursive: true });
-const settings = readJson(settingsFile, {});
 const command = `node "${path.join(__dirname, 'statusline.js').replace(/\\/g, '/')}"`;
 const statusLine = { type: 'command', command, refreshInterval: 15 };
+
+if (syncOnly) {
+  // Plugin po aktualizaci leží v nové složce: přepíšeme jen statusLine, která už ukazuje na claude-bar.
+  // Cizí statusLine (nebo žádnou) nikdy nezakládáme ani nepřepisujeme.
+  try {
+    const settings = readJson(settingsFile, null);
+    const cur = settings?.statusLine?.command;
+    if (typeof cur === 'string' && /(claude-bar|kravcik-statusbar).*statusline\.js/i.test(cur.replace(/\\/g, '/')) && cur !== command) {
+      settings.statusLine = { ...settings.statusLine, command };
+      writeJson(settingsFile, settings);
+    }
+  } catch { /* hook nesmí rozbít start session */ }
+  process.exit(0);
+}
+
+fs.mkdirSync(configDir, { recursive: true });
+const settings = readJson(settingsFile, {});
 if (JSON.stringify(settings.statusLine) === JSON.stringify(statusLine)) {
   console.log(`✓ ${settingsFile}: statusLine už je nastavená`);
 } else {
@@ -48,11 +67,11 @@ if (JSON.stringify(settings.statusLine) === JSON.stringify(statusLine)) {
   console.log(`✓ ${settingsFile}: statusLine → ${command}`);
 }
 
-// 2) statusline.config.json → přihlášený účet
+// 2) claude-bar.json → přihlášený účet (při prvním běhu převezme starší statusline.config.json)
 const isNew = !fs.existsSync(barConfigFile);
-const cfg = readJson(barConfigFile, null) || { accounts: {}, agyProjects: [], rightMargin: 4 };
+const cfg = readJson(barConfigFile, null) || readJson(legacyConfigFile, null) || { accounts: {}, agyProjects: [], rightMargin: 4 };
 cfg.accounts = cfg.accounts || {};
-if (isNew && fs.existsSync(exampleFile)) {
+if (isNew && !fs.existsSync(legacyConfigFile) && fs.existsSync(exampleFile)) {
   // z příkladu převezmeme jen strukturu, ne ukázkové e-maily/cesty
   const ex = readJson(exampleFile, {});
   cfg.rightMargin = ex.rightMargin ?? 4;

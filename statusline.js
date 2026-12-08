@@ -16,10 +16,15 @@ const C = {
 const paint = (color, s) => `${color}${s}${C.reset}`;
 const SEP = paint(C.gray, ' │ ');
 
-// Osobní nastavení: statusline.config.json vedle skriptu (není v gitu, vzor: statusline.config.example.json).
+// Osobní nastavení: <CLAUDE_CONFIG_DIR|~/.claude>/claude-bar.json (přežije aktualizace pluginu),
+// starší umístění statusline.config.json vedle skriptu jako fallback (vzor: statusline.config.example.json).
 const CFG = (() => {
-  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'statusline.config.json'), 'utf8').replace(/^﻿/, '')); }
-  catch { return {}; }
+  const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  for (const file of [path.join(configDir, 'claude-bar.json'), path.join(__dirname, 'statusline.config.json')]) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, '')); }
+    catch { /* další kandidát */ }
+  }
+  return {};
 })();
 
 // Projekty, ve kterých se v liště ukazuje AGY (včetně podsložek). Jinde se procesy vůbec nezjišťují.
@@ -87,17 +92,20 @@ function segAccount() {
 // OSC 8 hyperlink (ve Windows Terminalu Ctrl+klik).
 const link = (url, text) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 
-// Složka, kam si Claude ukládá dočasné soubory této session: %TEMP%\claude\<hash>\<session_id>\scratchpad
+// Složka, kam si Claude ukládá dočasné soubory této session.
+// Novější Claude Code ji posílá ve vstupu (scratchpad_dir) a zakládá jako %TEMP%\claude\s\<id>\scratchpad;
+// starší verze ji měly v %TEMP%\claude\<hash>\<session_id>\scratchpad.
 function segScratchpad(d) {
-  if (!d.session_id) return null;
-  const root = path.join(os.tmpdir(), 'claude');
-  let dir;
-  try {
-    for (const h of fs.readdirSync(root)) {
-      const p = path.join(root, h, d.session_id, 'scratchpad');
-      if (fs.existsSync(p)) { dir = p; break; }
-    }
-  } catch {}
+  let dir = d.scratchpad_dir && fs.existsSync(d.scratchpad_dir) ? d.scratchpad_dir : null;
+  if (!dir && d.session_id) {
+    const root = path.join(os.tmpdir(), 'claude');
+    try {
+      for (const h of fs.readdirSync(root)) {
+        const p = path.join(root, h, d.session_id, 'scratchpad');
+        if (fs.existsSync(p)) { dir = p; break; }
+      }
+    } catch {}
+  }
   if (!dir) return null;
   return link('file:///' + dir.replace(/\\/g, '/'), paint(C.gray, '📁 tmp'));
 }
@@ -257,8 +265,7 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', c => input += c);
 process.stdin.on('end', () => {
   let d = {};
-  try { d = JSON.parse(input); } catch {}
-  const tail = d.transcript_path ? readTail(d.transcript_path) : '';
+  try { d = JSON.parse(input); } catch {}  const tail = d.transcript_path ? readTail(d.transcript_path) : '';
   const left = [segModel(d), segContext(d), segScratchpad(d), segGit(d), segCache(d, tail), segAgy(d)].filter(Boolean).join(SEP);
   const right = [segLimits(d), segAccount()].filter(Boolean).join(SEP);
   if (!right) return process.stdout.write(left);

@@ -1,0 +1,10 @@
+{
+  "name": "kravcik-statusbar",
+  "version": "0.1.0",
+  "description": "Jednořádková stavová lišta: model, kontext, git, prompt cache, agenti AGY, limity předplatného a účet.",
+  "author": { "name": "Pavel Kravčík" },
+  "license": "MIT",
+  "homepage": "https://github.com/kravcik/claude-bar",
+  "repository": "https://github.com/kravcik/claude-bar",
+  "keywords": ["statusline", "status-line", "git", "prompt-cache", "rate-limits"]
+}

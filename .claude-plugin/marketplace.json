@@ -1,0 +1,12 @@
+{
+  "name": "kravcik",
+  "description": "Pluginy pro Claude Code od Pavla Kravčíka",
+  "owner": { "name": "Pavel Kravčík" },
+  "plugins": [
+    {
+      "name": "kravcik-statusbar",
+      "source": "./",
+      "description": "Jednořádková stavová lišta: model, kontext, git, prompt cache, agenti AGY, limity předplatného a účet."
+    }
+  ]
+}

@@ -12,7 +12,7 @@ Vlastní stavová lišta pro [Claude Code](https://code.claude.com/docs/en/statu
 | :-: | :--- | :--- |
 | **1** | `Opus 5.5` | Aktivní model (`model.display_name`, případně `model.id`) — **azurově** tučně. |
 | **2** | `ctx 34%` | Zaplnění kontextového okna (`context_window.used_percentage`). **Šedá** `< 50 %`, **žlutá** `≥ 50 %`, **červená** `≥ 80 %` (čas na `/compact` nebo novou session). |
-| **3** | `📁 tmp` | Klikací odkaz (OSC 8, ve Windows Terminalu `Ctrl+klik`) na scratchpad složku aktuální session (`%TEMP%\claude\<hash>\<session_id>\scratchpad`), kam si Claude odkládá dočasné soubory. Zobrazí se jen tehdy, když složka existuje. |
+| **3** | `📁 tmp` | Klikací odkaz (OSC 8, ve Windows Terminalu `Ctrl+klik`) na scratchpad složku aktuální session (`scratchpad_dir` ze vstupu Claude Code, typicky `%TEMP%\claude\s\<id>\scratchpad`; u starších verzí `%TEMP%\claude\<hash>\<session_id>\scratchpad`), kam si Claude odkládá dočasné soubory. Zobrazí se jen tehdy, když složka existuje. |
 | **4** | `⎇ větev ±2 ↑1 ↓3` | Aktuální git větev (fialově; u detached HEAD krátký hash). `±N` necommitnuté soubory (**žlutě**), `↑N` nepushnuté commity (**azurově**), `↓N` commity na remote ke stažení (**červeně** — porovnává s posledním `git fetch`, lišta sama nefetchuje). Vše z jednoho volání `git status --porcelain=v2 --branch`. |
 | **5** | `🔥 cache 40m /1h`<br>`❄ cache vychladla` | Zbývající čas do vychladnutí prompt cache a její TTL (`5m` / `1h`). **Zelená** OK, **žlutá** pod `20 %` TTL, **červená** (`❄ cache vychladla`) = cache vypršela a další zpráva nebude za levnější cache tokeny (před prvním dotazem `◌ cache –`). Čte `prompt_cache` (`warm`, `ttl`, `expires_at`), jako fallback dopočítává z transcriptu. |
 | **6** | `👁 AGY ×1 pod dozorem`<br>`AGY ×1 jinde` | Běžící agenti AGY (Google Antigravity CLI, `agy.exe`). **Žlutě** „pod dozorem“ = spustila je právě tato session Claude (dohledává se strom procesů k PID session ze `<config>/sessions/<pid>.json`); **šedě** „jinde“ = spustil je někdo jiný. Jen Windows, jen v projektech z `agyProjects`; seznam procesů se cachuje na `10 s`. |
@@ -23,20 +23,35 @@ Vlastní stavová lišta pro [Claude Code](https://code.claude.com/docs/en/statu
 
 **Požadavky:** Node.js 18+, `git`.
 
-```bash
-git clone <url-repozitáře> claude-bar
-cd claude-bar
+### Jako plugin (doporučeno)
+
+V Claude Code zadejte do promptu:
+
+```
+/plugin install kravcik-statusbar --marketplace kravcik/claude-bar
 ```
 
-### Nejrychlejší způsob (`install.js`)
+(potvrďte přidání marketplace a zvolte scope), z shellu totéž přes `claude plugin install kravcik-statusbar --marketplace kravcik/claude-bar`. V desktopové aplikaci: **+** vedle promptu → **Plugins** → **Add marketplace** `kravcik/claude-bar` → **Add plugin**.
+
+Pak lištu zapněte (volitelně s `--label` / `--color`) a restartujte Claude Code:
+
+```
+/kravcik-statusbar:setup
+```
+
+Plugin při každém startu session (hook `SessionStart`) přesměruje `statusLine` na aktuální verzi pluginu, takže lišta funguje i po aktualizacích. Cizí `statusLine` nikdy sám nepřepíše — to dělá jen `/kravcik-statusbar:setup`.
+
+### Z klonu repozitáře (`install.js`)
 
 ```bash
+git clone https://github.com/kravcik/claude-bar.git
+cd claude-bar
 node install.js
 ```
 
 Instalační skript:
 - zapíše `statusLine` (s `refreshInterval: 15`) do `~/.claude/settings.json` (případně do `<CLAUDE_CONFIG_DIR>/settings.json`) a před úpravou vytvoří zálohu `settings.json.bak`,
-- přidá právě přihlášený účet do `statusline.config.json` (popisek `PRÁCE`/`OSOBNÍ` odhadne podle typu předplatného).
+- přidá právě přihlášený účet do `<CLAUDE_CONFIG_DIR|~/.claude>/claude-bar.json` (popisek `PRÁCE`/`OSOBNÍ` odhadne podle typu předplatného).
 
 > Do `settings.json` se zapíše absolutní cesta k `statusline.js` — složku po instalaci nepřesouvejte (nebo spusťte `node install.js` znovu).
 
@@ -47,11 +62,11 @@ node install.js --label PRÁCE --color blue
 node install.js --config-dir C:/cesta/k/jinemu-profilu
 ```
 
-Používáte více účtů? Přihlaste se v Claude Code přes `/login` k dalšímu účtu a spusťte `node install.js` znovu (např. `node install.js --label OSOBNÍ --color magenta`) — účet se doplní do `statusline.config.json`. Lišta se zobrazí po restartu Claude Code.
+Používáte více účtů? Přihlaste se v Claude Code přes `/login` k dalšímu účtu a spusťte `node install.js` znovu (např. `node install.js --label OSOBNÍ --color magenta`) — účet se doplní do `claude-bar.json`. Lišta se zobrazí po restartu Claude Code.
 
 ### Ruční instalace (alternativa)
 
-1. Zkopírujte `statusline.config.example.json` na `statusline.config.json` a upravte podle sebe.
+1. Zkopírujte `statusline.config.example.json` do `~/.claude/claude-bar.json` (nebo `<CLAUDE_CONFIG_DIR>/claude-bar.json`) a upravte podle sebe.
 2. Do `~/.claude/settings.json` (nebo `<CLAUDE_CONFIG_DIR>/settings.json`) přidejte:
 
 ```json
@@ -68,7 +83,7 @@ Používáte více účtů? Přihlaste se v Claude Code přes `/login` k další
 
 ## Konfigurace
 
-Osobní nastavení patří do `statusline.config.json` vedle `statusline.js` (soubor je v `.gitignore`).
+Osobní nastavení patří do `claude-bar.json` v profilu Claude Code (`~/.claude/claude-bar.json`, případně `<CLAUDE_CONFIG_DIR>/claude-bar.json`) — mimo složku pluginu, takže přežije aktualizace. Starší `statusline.config.json` vedle `statusline.js` se stále načte jako záloha a `install.js` ho při prvním spuštění převezme.
 
 | Klíč | Význam |
 | :--- | :--- |
