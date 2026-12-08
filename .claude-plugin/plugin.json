@@ -1,6 +1,6 @@
 {
   "name": "kravcik-statusbar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Jednořádková stavová lišta: model, kontext, git, prompt cache, agenti AGY, limity předplatného a účet.",
   "author": { "name": "Pavel Kravčík" },
   "license": "MIT",

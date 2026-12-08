@@ -93,6 +93,14 @@ Používáte více účtů? Přihlaste se v Claude Code přes `/login` k další
 
 `refreshInterval: 15` zajišťuje, že odpočet prompt cache a limitů běží každých 15 s i bez nových zpráv.
 
+#### Windows: MSYS keeper
+
+Na Windows Claude Code spouští status line (i hooky) přes Git Bash. Když mezi spuštěními `bash.exe` neběží žádný jiný MSYS proces, umí časté souběžné starty „otrávit“ sdílenou paměť MSYS runtime. Každý další bash (nástroje, hooky, `git` přes ssh) pak padá s `fatal error - add_item (…) failed, errno 1`, dokud neskončí všechny MSYS procesy (viz [anthropics/claude-code#95755](https://github.com/anthropics/claude-code/issues/95755)). Bez `refreshInterval` se to stává méně často, ale problém nezmizí.
+
+claude-bar proto při instalaci a při každém startu session spustí jeden trvale běžící MSYS proces, `…\Git\usr\bin\sleep.exe infinity` (pokud ještě neběží). Ten drží sdílenou paměť naživu. Spouští se přes WMI, takže nepatří do stromu procesů Claude Code a přežije konec session. Nemá okno a prakticky nic nespotřebovává. Ukončit ho můžete kdykoli (`Stop-Process -Name sleep`), další session ho spustí znovu.
+
+Pokud už je Git Bash zaseknutý, ukončete všechny MSYS procesy (`bash.exe`, `sh.exe`, `sleep.exe`, `ssh.exe`…). Při dalším startu session se keeper spustí znovu.
+
 ## Konfigurace
 
 Osobní nastavení patří do `claude-bar.json` v profilu Claude Code (`~/.claude/claude-bar.json`, případně `<CLAUDE_CONFIG_DIR>/claude-bar.json`) — mimo složku pluginu, takže přežije aktualizace. Starší `statusline.config.json` vedle `statusline.js` se stále načte jako záloha a `install.js` ho při prvním spuštění převezme.

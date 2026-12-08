@@ -3,7 +3,7 @@
 //   node install.js                      – zapíše statusLine do settings.json a přidá přihlášený účet do configu
 //   node install.js --label PRÁCE --color blue   – vlastní popisek/barva pro právě přihlášený účet
 //   node install.js --config-dir <cesta> – jiný profil Claude Code (výchozí: CLAUDE_CONFIG_DIR nebo ~/.claude)
-//   node install.js --sync               – jen opraví cestu ve statusLine, pokud už ukazuje na claude-bar (SessionStart hook pluginu)
+//   node install.js --sync               – jen opraví cestu ve statusLine, pokud už ukazuje na claude-bar, a na Windows spustí MSYS keeper (SessionStart hook pluginu)
 // Spusťte znovu po přihlášení k dalšímu účtu (/login) – přidá ho do seznamu.
 'use strict';
 
@@ -37,19 +37,60 @@ const readJson = (file, fallback) => {
 };
 const writeJson = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 
+// 0) Windows: MSYS keeper.
+// Claude Code na Windows pouští statusLine (i hooky) přes Git Bash. Když mezi spuštěními bash.exe neběží žádný
+// jiný MSYS proces, sdílená paměť runtime se pokaždé zakládá znovu a souběžné starty ji umí „otrávit“ – každý další
+// bash pak padá s `fatal error - add_item (…) failed, errno 1` (anthropics/claude-code#95755,
+// msys2/msys2-runtime#333). Jeden trvale běžící MSYS proces (`sleep.exe infinity`) drží sdílenou paměť naživu.
+// Spouští se přes WMI (Win32_Process.Create), takže nepatří do stromu procesů Claude Code a přežije konec session.
+function findMsysSleep() {
+  const roots = [];
+  const bashPath = process.env.CLAUDE_CODE_GIT_BASH_PATH;
+  if (bashPath) roots.push(path.join(path.dirname(bashPath), '..'), path.dirname(path.dirname(bashPath)));
+  for (const base of [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs')]) {
+    if (base) roots.push(path.join(base, 'Git'));
+  }
+  for (const root of roots) {
+    for (const p of [path.join(root, 'usr', 'bin', 'sleep.exe'), path.join(root, 'bin', 'sleep.exe')]) {
+      if (fs.existsSync(p)) return path.resolve(p);
+    }
+  }
+  return null;
+}
+
+function ensureMsysKeeper() {
+  if (process.platform !== 'win32') return null;
+  const sleepExe = findMsysSleep();
+  if (!sleepExe) return null; // bez Git Bash Claude Code používá PowerShell – keeper není potřeba
+  const q = s => s.replace(/'/g, "''");
+  const ps = `$ErrorActionPreference='Stop';` +
+    `$k = Get-CimInstance Win32_Process -Filter "Name='sleep.exe'" | Where-Object { $_.CommandLine -match 'sleep(\\.exe)?"?\\s+infinity' };` +
+    `if ($k) { 'running' } else {` +
+    ` $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '"${q(sleepExe)}" infinity'; CurrentDirectory = '${q(os.homedir())}' };` +
+    ` if ($r.ReturnValue -eq 0) { 'started' } else { 'failed ' + $r.ReturnValue } }`;
+  try {
+    return require('child_process').execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+      { timeout: 8000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).toString().trim();
+  } catch { return 'failed'; }
+}
+
 // 1) settings.json → statusLine
 const command = `node "${path.join(__dirname, 'statusline.js').replace(/\\/g, '/')}"`;
+// refreshInterval: odpočty cache a limitů běží i bez nových zpráv. Na Windows je bezpečný díky MSYS keeperu (viz výše).
 const statusLine = { type: 'command', command, refreshInterval: 15 };
 
 if (syncOnly) {
   // Plugin po aktualizaci leží v nové složce: přepíšeme jen statusLine, která už ukazuje na claude-bar.
-  // Cizí statusLine (nebo žádnou) nikdy nezakládáme ani nepřepisujeme.
+  // Cizí statusLine (nebo žádnou) nikdy nezakládáme ani nepřepisujeme. Ostatní pole (refreshInterval…) necháváme.
   try {
     const settings = readJson(settingsFile, null);
     const cur = settings?.statusLine?.command;
-    if (typeof cur === 'string' && /(claude-bar|kravcik-statusbar).*statusline\.js/i.test(cur.replace(/\\/g, '/')) && cur !== command) {
-      settings.statusLine = { ...settings.statusLine, command };
-      writeJson(settingsFile, settings);
+    if (typeof cur === 'string' && /(claude-bar|kravcik-statusbar).*statusline\.js/i.test(cur.replace(/\\/g, '/'))) {
+      ensureMsysKeeper();
+      if (cur !== command) {
+        settings.statusLine = { ...settings.statusLine, command };
+        writeJson(settingsFile, settings);
+      }
     }
   } catch { /* hook nesmí rozbít start session */ }
   process.exit(0);
@@ -66,6 +107,11 @@ if (JSON.stringify(settings.statusLine) === JSON.stringify(statusLine)) {
   writeJson(settingsFile, settings);
   console.log(`✓ ${settingsFile}: statusLine → ${command}`);
 }
+
+const keeper = ensureMsysKeeper();
+if (keeper) console.log(keeper.startsWith('failed')
+  ? `! MSYS keeper se nepodařilo spustit (${keeper}) – při potížích s Git Bash odeberte refreshInterval ze statusLine`
+  : `✓ MSYS keeper (sleep.exe infinity) ${keeper === 'started' ? 'spuštěn' : 'už běží'}`);
 
 // 2) claude-bar.json → přihlášený účet (při prvním běhu převezme starší statusline.config.json)
 const isNew = !fs.existsSync(barConfigFile);
