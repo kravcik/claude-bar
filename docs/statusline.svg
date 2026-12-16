@@ -143,16 +143,12 @@
         <text x="191.2" y="408" fill="#767676" xml:space="preserve"> │ </text>
         <text x="216.4" y="408" fill="#767676" xml:space="preserve">📁<tspan x="233.2"> tmp</tspan></text>
         <text x="266.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
-        <text x="292" y="408" fill="#B4009E" xml:space="preserve">⎇<tspan x="300.4"> feature/login</tspan></text>
-        <text x="418" y="408" fill="#CCCCCC" xml:space="preserve"> </text>
-        <text x="426.4" y="408" fill="#F9F1A5" xml:space="preserve">±2</text>
-        <text x="443.2" y="408" fill="#CCCCCC" xml:space="preserve"> </text>
-        <text x="451.6" y="408" fill="#61D6D6" xml:space="preserve">↑1</text>
-        <text x="468.4" y="408" fill="#767676" xml:space="preserve"> │ </text>
-        <text x="493.6" y="408" fill="#E74856" class="b" xml:space="preserve">❄<tspan x="502">  cache vychladla</tspan></text>
-        <text x="644.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
-        <text x="670" y="408" fill="#F9F1A5" class="b" xml:space="preserve">👁<tspan x="686.8">  AGY ×1 pod dozorem</tspan></text>
-        <text x="854.8" y="408" fill="#CCCCCC" xml:space="preserve">         </text>
+        <text x="292" y="408" fill="#E74856" class="b" xml:space="preserve">⎇<tspan x="300.4"> fix/login</tspan></text>
+        <text x="392.8" y="408" fill="#E74856" class="b" xml:space="preserve">⚠<tspan x="401.2">  KONFLIKT ×1</tspan></text>
+        <text x="510.4" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="535.6" y="408" fill="#E74856" class="b" xml:space="preserve">❄<tspan x="544">  cache vychladla</tspan></text>
+        <text x="686.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
+        <text x="712" y="408" fill="#F9F1A5" class="b" xml:space="preserve">👁<tspan x="728.8">  AGY ×1 pod dozorem</tspan></text>
         <text x="930.4" y="408" fill="#767676" xml:space="preserve">5h </text>
         <text x="955.6" y="408" fill="#E74856" class="b" xml:space="preserve">████████</text>
         <text x="1022.8" y="408" fill="#CCCCCC" xml:space="preserve"> </text>

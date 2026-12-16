@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Custom status line pro Claude Code.
-// Zobrazuje: model | zaplnění kontextu | git větev ±změny ↑↓ | stav prompt cache | AGY agenty | využití limitů (5h/7d) | účet.
+// Zobrazuje: model | zaplnění kontextu | git větev 🌳worktree ⚠konflikt ±změny ↑↓ | stav prompt cache | AGY agenty | využití limitů (5h/7d) | účet.
 'use strict';
 
 const fs = require('fs');
@@ -117,19 +117,37 @@ function segContext(d) {
   return paint(color, `ctx ${Math.round(pct)}%`);
 }
 
+// Název propojeného worktree (git worktree add), v hlavní kopii null. Bez spouštění gitu:
+// ve worktree je .git soubor s "gitdir: <repo>/.git/worktrees/<název>" (submodul má /modules/).
+function worktreeName(cwd) {
+  for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
+    const file = path.join(dir, '.git');
+    try {
+      if (fs.statSync(file).isDirectory()) return null;
+      const m = fs.readFileSync(file, 'utf8').match(/^gitdir:.*[\\/]worktrees[\\/]([^\\/\r\n]+)/);
+      return m ? m[1] : null;
+    } catch { /* zkusit nadřazenou složku */ }
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
 function segGit(d) {
   const cwd = d.workspace?.current_dir || d.cwd || process.cwd();
   // Jedno volání: větev, ahead/behind vůči upstreamu a seznam změněných souborů.
   const out = git(cwd, ['--no-optional-locks', 'status', '--porcelain=v2', '--branch']);
   if (!out) return null;
-  let branch = '', ahead = 0, behind = 0, changed = 0;
+  let branch = '', ahead = 0, behind = 0, changed = 0, conflicts = 0;
   for (const l of out.split('\n')) {
     if (l.startsWith('# branch.head ')) branch = l.slice(14);
     else if (l.startsWith('# branch.ab ')) [ahead, behind] = l.slice(12).split(' ').map(x => Math.abs(parseInt(x, 10)) || 0);
+    else if (l.startsWith('u ')) conflicts++; // nevyřešený konflikt (merge, rebase, cherry-pick, stash pop)
     else if (l && !l.startsWith('#')) changed++;
   }
   if (branch === '(detached)') branch = git(cwd, ['rev-parse', '--short', 'HEAD']) || 'detached';
-  let s = paint(C.magenta, `⎇ ${branch}`);
+  let s = paint(conflicts ? C.red + C.bold : C.magenta, `⎇ ${branch}`);
+  const tree = worktreeName(cwd);
+  if (tree) s += ' ' + paint(C.green, `🌳 ${tree}`);
+  if (conflicts) s += ' ' + paint(C.red + C.bold, `⚠  KONFLIKT ×${conflicts}`);
   if (changed) s += ' ' + paint(C.yellow, `±${changed}`);
   if (ahead) s += ' ' + paint(C.cyan, `↑${ahead}`);
   if (behind) s += ' ' + paint(C.red, `↓${behind}`);
