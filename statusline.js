@@ -64,6 +64,12 @@ function fmtDur(sec) {
   return `${sec}s`;
 }
 
+// 200000 → 200k, 1000000 → 1M, 1500000 → 1.5M
+function fmtTokens(n) {
+  if (!(n > 0)) return '';
+  return n >= 999_500 ? `${Math.round(n / 1e5) / 10}M` : `${Math.round(n / 1000)}k`;
+}
+
 // ---------- segments ----------
 function segModel(d) {
   return paint(C.bold + C.cyan, d.model?.display_name || d.model?.id || '?');
@@ -114,7 +120,8 @@ function segContext(d) {
   const pct = d.context_window?.used_percentage;
   if (pct == null) return null;
   const color = pct >= 80 ? C.red + C.bold : pct >= 50 ? C.yellow : C.gray;
-  return paint(color, `ctx ${Math.round(pct)}%`);
+  const size = fmtTokens(d.context_window.context_window_size);
+  return paint(color, `ctx ${Math.round(pct)}%`) + (size ? paint(C.gray, ` /${size}`) : '');
 }
 
 // Název propojeného worktree (git worktree add), v hlavní kopii null. Bez spouštění gitu:
