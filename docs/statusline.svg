@@ -144,7 +144,7 @@
         <text x="216.4" y="408" fill="#767676" xml:space="preserve">📁<tspan x="233.2"> tmp</tspan></text>
         <text x="266.8" y="408" fill="#767676" xml:space="preserve"> │ </text>
         <text x="292" y="408" fill="#E74856" class="b" xml:space="preserve">⎇<tspan x="300.4"> fix/login</tspan></text>
-        <text x="392.8" y="408" fill="#E74856" class="b" xml:space="preserve">⚠<tspan x="401.2">  KONFLIKT ×1</tspan></text>
+        <text x="392.8" y="408" fill="#E74856" class="b" xml:space="preserve">⚠<tspan x="401.2">  CONFLICT ×1</tspan></text>
         <text x="510.4" y="408" fill="#767676" xml:space="preserve"> │ </text>
         <text x="535.6" y="408" fill="#E74856" class="b" xml:space="preserve">❄<tspan x="544">  cache vychladla</tspan></text>
         <text x="686.8" y="408" fill="#767676" xml:space="preserve"> │ </text>

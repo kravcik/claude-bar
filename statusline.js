@@ -154,7 +154,7 @@ function segGit(d) {
   let s = paint(conflicts ? C.red + C.bold : C.magenta, `⎇ ${branch}`);
   const tree = worktreeName(cwd);
   if (tree) s += ' ' + paint(C.green, `🌳 ${tree}`);
-  if (conflicts) s += ' ' + paint(C.red + C.bold, `⚠  KONFLIKT ×${conflicts}`);
+  if (conflicts) s += ' ' + paint(C.red + C.bold, `⚠  CONFLICT ×${conflicts}`);
   if (changed) s += ' ' + paint(C.yellow, `±${changed}`);
   if (ahead) s += ' ' + paint(C.cyan, `↑${ahead}`);
   if (behind) s += ' ' + paint(C.red, `↓${behind}`);
